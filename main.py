@@ -1,8 +1,12 @@
 import os
-from fastapi import FastAPI
+from typing import List
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from database import create_document
+from schemas import Application
 
-app = FastAPI()
+app = FastAPI(title="Industrial Automation & Robotics API")
 
 app.add_middleware(
     CORSMiddleware,
@@ -12,13 +16,25 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+class ApplyResponse(BaseModel):
+    id: str
+    status: str
+
 @app.get("/")
 def read_root():
-    return {"message": "Hello from FastAPI Backend!"}
+    return {"message": "Industrial Automation & Robotics Backend Running"}
 
 @app.get("/api/hello")
 def hello():
     return {"message": "Hello from the backend API!"}
+
+@app.post("/api/apply", response_model=ApplyResponse)
+async def apply(data: Application):
+    try:
+        doc_id = create_document("application", data)
+        return {"id": doc_id, "status": "received"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/test")
 def test_database():
